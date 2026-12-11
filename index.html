@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Leise-Welt der Beerlis</title>
+<meta name="claude:search" content="Ein Lautstärke-Spiel für die Klasse am Beamer: Das Mikrofon hört zu, und je leiser es im Raum ist, desto mehr kleine gelbe Beerlis mit Erdbeermütze kommen auf eine bunte Wiese. Wird es zu laut, laufen sie wieder weg. Empfindlichkeit, Lautstärke-Grenze, Tempo und Ziel-Anzahl sind einstellbar. Ähnlich einer Lärmampel oder Flüsterampel für den Unterricht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fröhlich, ruhig, klar lesbar von der letzten Reihe aus
+   IDEA: ein Bilderbuch-Wimmelbild, das sich mit Stille füllt
+   PICTURE: Wiese mit Hügeln, Sonne und Wolken; eigene Figur „Beerli“ (gelb, rund, Erdbeermütze)
+   COLOUR and TYPE: Himmelblau + Wiesengrün, Sonnengelb als Figur, Erdbeerrot als Akzent; Baloo 2
+   LAYOUT: Welt füllt den Bildschirm, Zähler oben, Lautstärke-Leiste und Knöpfe unten */
+:root{color-scheme:light dark;
+ --sky1:light-dark(#7cc7f2,#14244a);--sky2:light-dark(#d4efff,#33467a);
+ --h1:light-dark(#9ed86a,#2f5a3a);--h2:light-dark(#6cc04a,#244a2f);--h3:light-dark(#4aa53a,#1c3d27);
+ --panel:light-dark(rgba(255,255,255,.92),rgba(20,26,44,.92));--ink:light-dark(#1d2433,#f2f4fa);--muted:light-dark(#4b5568,#b9c1d4);
+ --red:#e5383b;--line:light-dark(#d7dde8,#3a4560)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow:hidden;background:var(--sky1)}
+#welt{position:fixed;inset:0;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 55%)}
+#welt>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.wolke{animation:zieh 80s linear infinite}
+@keyframes zieh{from{transform:translateX(-25%)}to{transform:translateX(125%)}}
+#welt.laut{filter:saturate(.75) brightness(.92);transition:filter .6s}
+#welt{transition:filter 1.2s}
+.b{position:absolute;transform:translate(-50%,-100%);pointer-events:none;will-change:transform}
+.b svg{width:100%;height:100%;display:block;overflow:visible}
+.b .in{width:100%;height:100%;transform-origin:50% 100%;animation:wipp var(--d,2.4s) ease-in-out var(--del,0s) infinite}
+@keyframes wipp{0%,100%{transform:translateY(0) rotate(-3deg) scaleY(1)}50%{transform:translateY(-6%) rotate(3deg) scaleY(1.03)}}
+#welt.laut .b .in{animation:zitter .18s linear infinite}
+@keyframes zitter{0%,100%{transform:translateX(-3%) rotate(-4deg)}50%{transform:translateX(3%) rotate(4deg)}}
+#welt.jubel .b .in{animation:hops .6s ease-in-out var(--del,0s) infinite}
+@keyframes hops{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scaleY(1.06)}}
+.hud{position:fixed;z-index:5;background:var(--panel);border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+#kopf{top:clamp(10px,2vw,22px);left:clamp(10px,2vw,22px);padding:10px 22px 12px;display:flex;align-items:center;gap:18px}
+#kopf h1{margin:0;font-size:clamp(20px,2.6vw,34px);line-height:1.05;font-weight:800}
+#zahl{font-size:clamp(34px,5.5vw,76px);font-weight:800;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+#zahl small{font-size:.42em;color:var(--muted);font-weight:700}
+#meldung{position:fixed;z-index:5;top:clamp(10px,2vw,22px);right:clamp(10px,2vw,22px);padding:12px 24px;font-size:clamp(20px,2.6vw,36px);font-weight:800;max-width:46vw;text-align:right}
+#unten{left:50%;transform:translateX(-50%);bottom:clamp(10px,2vw,22px);width:min(1100px,calc(100% - 20px));padding:14px 18px;display:grid;gap:10px}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.meter{position:relative;flex:1 1 280px;height:34px;border-radius:17px;background:light-dark(#e8edf4,#26304a);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;border-radius:17px;background:#3bb273;transition:width .08s,background .3s}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;background:var(--ink);border-radius:3px}
+.meter span{position:absolute;inset:0;display:flex;align-items:center;padding-left:14px;font-weight:700;font-size:15px;color:var(--ink);mix-blend-mode:normal}
+button,.knopf{font:inherit;font-weight:700;font-size:17px;min-height:46px;padding:6px 18px;border-radius:14px;border:2px solid var(--line);background:light-dark(#fff,#1f2840);color:var(--ink);cursor:pointer}
+button.haupt{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+details{font-size:16px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.regler{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px 22px;padding-top:6px}
+.regler label{display:grid;gap:2px;font-weight:600}
+.regler label em{font-style:normal;color:var(--muted);font-size:14px;font-weight:500}
+input[type=range]{width:100%;height:32px;accent-color:var(--red)}
+.hinweis{font-size:14px;color:var(--muted);margin:0}
+#demo{display:none}#demo.an{display:flex}
+#banner{position:fixed;z-index:6;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:var(--panel);padding:22px 40px;border-radius:28px;font-size:clamp(30px,5vw,68px);font-weight:800;text-align:center;line-height:1.1;transition:.4s;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#banner.zeig{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#unten.zu .weg{display:none}
+#hilfe{left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(640px,calc(100% - 20px));max-height:80vh;overflow:auto;padding:20px 26px}
+#hilfe[hidden]{display:none}
+#hilfe h2{margin:0 0 8px;font-size:clamp(22px,2.4vw,30px);line-height:1.1}
+#hilfe ol{margin:0 0 14px;padding-left:1.3em;display:grid;gap:6px}
+@media(max-width:600px){#meldung{top:auto;bottom:auto;position:fixed;top:96px;left:10px;right:10px;max-width:none;text-align:left;font-size:18px}#kopf{gap:10px}}
+@media(prefers-reduced-motion:reduce){.wolke,.b .in,#welt.laut .b .in,#welt.jubel .b .in{animation:none}}
+</style>
+</head>
+<body>
+<div id="welt" aria-hidden="true">
+<svg class="bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="sonne"><stop offset="0" stop-color="#fff7c2"/><stop offset=".55" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+  <g id="wk"><ellipse cx="0" cy="0" rx="90" ry="34" fill="#fff" opacity=".92"/><ellipse cx="-40" cy="-22" rx="46" ry="34" fill="#fff" opacity=".92"/><ellipse cx="30" cy="-30" rx="54" ry="42" fill="#fff" opacity=".92"/></g>
+  <g id="blume"><path d="M0 0v-26" stroke="#2f8a2f" stroke-width="3"/><g transform="translate(0 -30)"><circle r="6" cx="0" cy="-7" fill="#fff"/><circle r="6" cx="7" cy="0" fill="#fff"/><circle r="6" cx="0" cy="7" fill="#fff"/><circle r="6" cx="-7" cy="0" fill="#fff"/><circle r="5" fill="#ffcf33"/></g></g>
+ </defs>
+ <circle cx="1330" cy="150" r="150" fill="url(#sonne)"/><circle cx="1330" cy="150" r="62" fill="#ffd84a"/>
+ <g class="wolke"><use href="#wk" x="200" y="150"/></g>
+ <g class="wolke" style="animation-duration:120s;animation-delay:-50s"><use href="#wk" x="0" y="250" transform="scale(.7)"/></g>
+ <g class="wolke" style="animation-duration:100s;animation-delay:-20s"><use href="#wk" x="700" y="110" transform="scale(.85)"/></g>
+ <path d="M0 470Q260 330 560 430T1100 400T1600 420V900H0Z" fill="var(--h1)"/>
+ <path d="M0 540Q340 440 720 520T1600 500V900H0Z" fill="var(--h2)"/>
+ <path d="M0 640Q420 560 900 630T1600 610V900H0Z" fill="var(--h3)"/>
+ <g opacity=".9"><use href="#blume" x="120" y="700"/><use href="#blume" x="380" y="820"/><use href="#blume" x="640" y="690"/><use href="#blume" x="980" y="860"/><use href="#blume" x="1240" y="720"/><use href="#blume" x="1480" y="840"/><use href="#blume" x="820" y="780"/></g>
+ <g transform="translate(1440 520)"><rect x="-10" y="0" width="20" height="70" fill="#7a4b2a"/><circle cy="-10" r="52" fill="#3c9a3c"/><circle cx="-30" cy="10" r="36" fill="#43a843"/><circle cx="30" cy="12" r="34" fill="#379037"/></g>
+</svg>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <radialGradient id="koerper" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff3a1"/><stop offset=".45" stop-color="#ffd43b"/><stop offset="1" stop-color="#eea800"/></radialGradient>
+  <radialGradient id="beere" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".55" stop-color="#e5383b"/><stop offset="1" stop-color="#a8151c"/></radialGradient>
+  <symbol id="beerli" viewBox="0 0 100 112">
+   <ellipse cx="50" cy="108" rx="28" ry="4.5" fill="#000" opacity=".18"/>
+   <ellipse cx="38" cy="103" rx="9" ry="5.5" fill="#f08c00"/><ellipse cx="62" cy="103" rx="9" ry="5.5" fill="#f08c00"/>
+   <ellipse cx="16" cy="72" rx="7" ry="10" fill="#f5b800" transform="rotate(25 16 72)"/><ellipse cx="84" cy="72" rx="7" ry="10" fill="#f5b800" transform="rotate(-25 84 72)"/>
+   <circle cx="50" cy="68" r="34" fill="url(#koerper)"/>
+   <ellipse cx="40" cy="48" rx="10" ry="5" fill="#fff" opacity=".45"/>
+   <path d="M50 46C30 44 30 18 40 14C44 12 47 14 50 16C53 14 56 12 60 14C70 18 70 44 50 46Z" fill="url(#beere)"/>
+   <g fill="#ffe680"><ellipse cx="42" cy="24" rx="1.3" ry="2"/><ellipse cx="50" cy="22" rx="1.3" ry="2"/><ellipse cx="58" cy="24" rx="1.3" ry="2"/><ellipse cx="45" cy="32" rx="1.3" ry="2"/><ellipse cx="55" cy="32" rx="1.3" ry="2"/><ellipse cx="50" cy="39" rx="1.3" ry="2"/></g>
+   <path d="M50 16L41 8L47 11L50 3L53 11L59 8Z" fill="#3aa845" stroke="#2a8235" stroke-width="1.2" stroke-linejoin="round"/>
+   <path d="M50 5Q52 0 56 1" stroke="#2a8235" stroke-width="2" fill="none" stroke-linecap="round"/>
+   <ellipse cx="38" cy="66" rx="8.5" ry="10" fill="#fff"/><ellipse cx="62" cy="66" rx="8.5" ry="10" fill="#fff"/>
+   <circle cx="39.5" cy="68" r="5" fill="#2a2440"/><circle cx="60.5" cy="68" r="5" fill="#2a2440"/>
+   <circle cx="41.5" cy="65.5" r="1.8" fill="#fff"/><circle cx="62.5" cy="65.5" r="1.8" fill="#fff"/>
+   <ellipse cx="28" cy="79" rx="5.5" ry="3.2" fill="#ff8fa3" opacity=".75"/><ellipse cx="72" cy="79" rx="5.5" ry="3.2" fill="#ff8fa3" opacity=".75"/>
+   <path d="M44 81Q50 87 56 81" stroke="#7a3b10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </symbol>
+ </defs>
+</svg>
+<div id="figuren"></div>
+</div>
+
+<header id="kopf" class="hud">
+ <svg width="64" height="72" viewBox="0 0 100 112" aria-hidden="true"><use href="#beerli"/></svg>
+ <div><h1>Die Leise-Welt der Beerlis</h1><div id="zahl" aria-live="polite">0 <small>von 30</small></div></div>
+</header>
+<div id="meldung" class="hud" role="status">Drück auf „Mikrofon starten“</div>
+<div id="banner"></div>
+<div id="hilfe" class="hud" role="alertdialog" aria-labelledby="hilfetitel" hidden>
+ <h2 id="hilfetitel">Mikrofon</h2>
+ <ol id="hilfeliste"></ol>
+ <button id="hilfezu">Schließen</button>
+</div>
+
+<section id="unten" class="hud" aria-label="Steuerung">
+ <div class="reihe">
+  <button id="start" class="haupt">Mikrofon starten</button>
+  <div class="meter" title="Lautstärke im Raum"><i id="pegel"></i><b id="marke" style="left:55%"></b><span id="pegeltext">Lautstärke</span></div>
+  <button id="voll">Vollbild</button>
+  <button id="klein" aria-expanded="true">Leiste einklappen</button>
+ </div>
+ <div class="reihe weg" id="demo">
+  <label style="flex:1;font-weight:700">Probe-Regler (statt Mikrofon): <input id="demowert" type="range" min="0" max="100" value="20"></label>
+ </div>
+ <details class="weg">
+  <summary>Einstellungen</summary>
+  <div class="regler">
+   <label>Empfindlichkeit <em>Höher = das Mikrofon hört schon leise Geräusche</em><input id="empf" type="range" min="1" max="10" step="1" value="5"></label>
+   <label>Lautstärke-Grenze <em>Ab der schwarzen Linie laufen Beerlis weg</em><input id="grenze" type="range" min="20" max="90" value="55"></label>
+   <label>Tempo <em id="tempotext">Alle 3 Sekunden Stille kommt ein Beerli</em><input id="tempo" type="range" min="1" max="10" step="1" value="3"></label>
+   <label>Ziel-Anzahl <em id="zieltext">30 Beerlis, eins pro Kind</em><input id="ziel" type="range" min="5" max="60" value="30"></label>
+  </div>
+  <div class="reihe" style="margin-top:8px">
+   <button id="neu">Welt leeren</button>
+   <button id="demoknopf">Probe-Regler zeigen</button>
+   <p class="hinweis">Das Mikrofon wird nur hier im Browser ausgewertet. Es wird nichts aufgenommen, gespeichert oder verschickt.</p>
+  </div>
+ </details>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const welt=$('welt'),fig=$('figuren'),meld=$('meldung');
+const S={empf:5,grenze:.55,tempo:3,ziel:30};
+try{Object.assign(S,JSON.parse(localStorage.getItem('beerli-einst')||'{}'))}catch(e){}
+const speichern=()=>{try{localStorage.setItem('beerli-einst',JSON.stringify(S))}catch(e){}};
+$('empf').value=S.empf;$('grenze').value=Math.round(S.grenze*100);$('tempo').value=S.tempo;$('ziel').value=S.ziel;
+
+let beerlis=[],pegel=0,stillZeit=0,lautZeit=0,analyser=null,buf=null,demo=false,jubelt=false;
+
+function texte(){
+ $('zahl').innerHTML=beerlis.length+' <small>von '+S.ziel+'</small>';
+ $('tempotext').textContent='Alle '+S.tempo+' Sekunde'+(S.tempo>1?'n':'')+' Stille kommt ein Beerli';
+ $('zieltext').textContent=S.ziel+' Beerlis'+(S.ziel===30?', eins pro Kind':'');
+ $('marke').style.left=(S.grenze*100)+'%';
+}
+function platz(){
+ let best=null,bd=-1;
+ for(let k=0;k<12;k++){
+  const p={x:4+Math.random()*92,y:58+Math.random()*30};
+  let d=1e9;for(const b of beerlis){const dx=b.x-p.x,dy=(b.y-p.y)*2.2;d=Math.min(d,dx*dx+dy*dy)}
+  if(d>bd){bd=d;best=p}
+ }
+ return best;
+}
+function groesse(y){const H=innerHeight,W=innerWidth;const basis=Math.min(H*.13,W*.09);return basis*(.62+.55*((y-58)/30))}
+function setze(b){const s=groesse(b.y);Object.assign(b.el.style,{left:b.x+'%',top:b.y+'%',width:s+'px',height:s*1.12+'px',zIndex:Math.round(b.y*10)})}
+function dazu(){
+ if(beerlis.length>=S.ziel)return;
+ const p=platz();const el=document.createElement('div');el.className='b';
+ el.innerHTML='<div class="in" style="--d:'+(2+Math.random()*1.4).toFixed(2)+'s;--del:-'+(Math.random()*2).toFixed(2)+'s"><svg viewBox="0 0 100 112"'+(Math.random()<.5?' style="transform:scaleX(-1)"':'')+'><use href="#beerli"/></svg></div>';
+ const b={...p,el};beerlis.push(b);setze(b);fig.appendChild(el);
+ el.animate([{transform:'translate(-50%,-60%) scale(0)'},{transform:'translate(-50%,-110%) scale(1.15)'},{transform:'translate(-50%,-100%) scale(1)'}],{duration:550,easing:'ease-out'});
+ texte();
+ if(beerlis.length>=S.ziel)feiern();
+}
+function weg(){
+ if(!beerlis.length)return;
+ const i=Math.floor(Math.random()*beerlis.length);const b=beerlis.splice(i,1)[0];
+ const ziel=b.x<50?-30:130;const dx=(ziel-b.x)*innerWidth/100;
+ const a=b.el.animate([{transform:'translate(-50%,-100%)'},{transform:'translate(calc(-50% + '+dx*.1+'px),-150%)',offset:.2},{transform:'translate(calc(-50% + '+dx+'px),-100%)'}],{duration:1100,easing:'ease-in',fill:'forwards'});
+ a.onfinish=()=>b.el.remove();
+ texte();
+}
+function feiern(){
+ jubelt=true;welt.classList.add('jubel');const bn=$('banner');bn.textContent='Geschafft! Alle '+S.ziel+' Beerlis sind da!';bn.classList.add('zeig');
+ setTimeout(()=>{bn.classList.remove('zeig');welt.classList.remove('jubel');jubelt=false},5000);
+}
+
+function messen(){
+ if(demo)return $('demowert').value/100;
+ if(!analyser)return 0;
+ analyser.getFloatTimeDomainData(buf);
+ let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
+ const db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);
+ const boden=-45-S.empf*3;
+ return Math.max(0,Math.min(1,(db-boden)/50));
+}
+
+let letzte=performance.now();
+function schleife(t){
+ const dt=Math.min(.25,(t-letzte)/1000);letzte=t;
+ const roh=messen();pegel+=(roh-pegel)*(roh>pegel?.35:.08);
+ const aktiv=analyser||demo;
+ const pg=$('pegel');pg.style.width=(pegel*100)+'%';
+ const leiseGrenze=S.grenze*.75;
+ pg.style.background=pegel>S.grenze?'#e5383b':pegel>leiseGrenze?'#f2b705':'#3bb273';
+ $('pegeltext').textContent=pegel>S.grenze?'Zu laut':pegel>leiseGrenze?'Etwas leiser':'Schön leise';
+ if(aktiv){
+  if(pegel>S.grenze){
+   stillZeit=0;lautZeit+=dt;welt.classList.add('laut');
+   const takt=pegel>Math.min(.98,S.grenze*1.35)?.45:1;
+   if(lautZeit>=takt){lautZeit=0;weg()}
+   meld.textContent=beerlis.length?'Zu laut! Die Beerlis laufen weg':'Zu laut! Hier traut sich keiner hin';
+  }else{
+   welt.classList.remove('laut');lautZeit=0;
+   if(pegel<=leiseGrenze){
+    stillZeit+=dt;if(stillZeit>=S.tempo){stillZeit=0;dazu()}
+    meld.textContent=beerlis.length>=S.ziel?'Alle sind da. Pssst!':'Pssst … gleich kommt ein Beerli';
+   }else meld.textContent='Noch ein bisschen leiser …';
+  }
+ }
+ requestAnimationFrame(schleife);
+}
+requestAnimationFrame(schleife);
+
+let eingebettet=false;try{eingebettet=window.self!==window.top}catch(e){eingebettet=true}
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function hilfe(titel,schritte){
+ $('hilfetitel').textContent=titel;
+ $('hilfeliste').innerHTML=schritte.map(s=>'<li>'+s+'</li>').join('');
+ $('hilfe').hidden=false;meld.textContent='Mikrofon geht noch nicht. Hinweise im Kasten.';
+ zeigDemo(true);
+}
+const ALLG='Zum Ausprobieren ohne Mikrofon gibt es unten den Probe-Regler.';
+const VORSCHAU=['Die Vorschau in Claude erlaubt grundsätzlich kein Mikrofon. Das liegt nicht an deinem Gerät.',
+ ios?'Auf dem iPad braucht das Spiel eine eigene Internet-Adresse (https). Lade dazu die Datei leise-welt.html bei einem Datei-Hoster hoch und öffne den Link in Safari.':'Lade die Datei leise-welt.html herunter und öffne sie am Laptop oder PC in Chrome oder Edge.',
+ 'Dann auf „Mikrofon starten“ tippen und <b>Erlauben</b> wählen.'];
+$('hilfezu').onclick=()=>{$('hilfe').hidden=true};
+$('start').onclick=async()=>{
+ if(analyser)return;
+ $('hilfe').hidden=true;
+ if(eingebettet&&!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return hilfe('In dieser Vorschau ist das Mikrofon gesperrt',VORSCHAU);
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  return hilfe('Hier gibt der Browser das Mikrofon nicht frei',ios
+   ?['Auf dem iPad öffnet die Dateien-App HTML-Dateien ohne Mikrofon.','Das Spiel muss über eine https-Adresse in Safari laufen. Lade die Datei leise-welt.html bei einem Datei-Hoster hoch und öffne den Link in Safari.',ALLG]
+   :['Öffne die Datei am Laptop oder PC in Chrome oder Edge.',ALLG]);
+ }
+ // AudioContext sofort im Tipp erzeugen, sonst bleibt er auf dem iPad stumm
+ let ctx;try{ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}
+ meld.textContent='Frage nach dem Mikrofon …';
+ let stream;
+ try{
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))stream=await navigator.mediaDevices.getUserMedia({audio:true});else throw e}
+ }catch(e){
+  const n=e&&e.name;
+  if(eingebettet)return hilfe('In dieser Vorschau ist das Mikrofon gesperrt',VORSCHAU);
+  if(n==='NotAllowedError'||n==='SecurityError')return hilfe('Der Zugriff auf das Mikrofon wurde nicht erlaubt',ios
+   ?['Seite neu laden und bei der Frage nach dem Mikrofon <b>Erlauben</b> tippen.','Wenn keine Frage kommt: in Safari links in der Adressleiste auf „aA“ bzw. das Seiten-Symbol tippen → Website-Einstellungen → Mikrofon → Erlauben.','Außerdem: iPad-Einstellungen → Safari → Mikrofon → „Fragen“ oder „Erlauben“.',ALLG]
+   :['In der Adresszeile auf das Schloss- oder Einstellungs-Symbol klicken, Mikrofon auf <b>Zulassen</b> stellen und die Seite neu laden.','Windows: Einstellungen → Datenschutz → Mikrofon → Zugriff einschalten. Mac: Systemeinstellungen → Datenschutz &amp; Sicherheit → Mikrofon → Browser anhaken.',ALLG]);
+  if(n==='NotFoundError'||n==='OverconstrainedError')return hilfe('Es wurde kein Mikrofon gefunden',['Ist ein Mikrofon eingebaut oder angesteckt? Viele PCs am Beamer haben keins.','Ein Headset oder USB-Mikrofon anstecken und die Seite neu laden.',ALLG]);
+  if(n==='NotReadableError'||n==='AbortError')return hilfe('Das Mikrofon ist gerade belegt',['Ein anderes Programm nutzt das Mikrofon (z. B. Teams, Zoom, eine Aufnahme). Dieses schließen.','Dann die Seite neu laden und erneut starten.',ALLG]);
+  return hilfe('Das Mikrofon ließ sich nicht starten',['Seite neu laden und noch einmal probieren.','Fehlercode für Rückfragen: '+String(n||e).replace(/[<>&]/g,''),ALLG]);
+ }
+ try{
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state!=='running')await ctx.resume();
+  const src=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=2048;
+  buf=new Float32Array(analyser.fftSize);src.connect(analyser);
+  if(!analyser.getFloatTimeDomainData){const b8=new Uint8Array(analyser.fftSize);analyser.getFloatTimeDomainData=f=>{analyser.getByteTimeDomainData(b8);for(let i=0;i<f.length;i++)f[i]=(b8[i]-128)/128}}
+ }catch(e){analyser=null;return hilfe('Der Ton konnte nicht ausgewertet werden',['Seite neu laden und noch einmal starten.',ALLG])}
+ zeigDemo(false);
+ $('start').textContent='Mikrofon hört zu';$('start').disabled=true;
+ meld.textContent='Mikrofon an. Pssst …';
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&analyser&&analyser.context.state!=='running')analyser.context.resume().catch(()=>{})});
+function zeigDemo(an){demo=an;$('demo').classList.toggle('an',an);$('demoknopf').textContent=an?'Probe-Regler ausblenden':'Probe-Regler zeigen'}
+$('demoknopf').onclick=()=>zeigDemo(!demo);
+$('voll').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){meld.textContent='Vollbild geht hier nicht. Taste F11 probieren.'}};
+$('klein').onclick=()=>{const zu=$('unten').classList.toggle('zu');$('klein').textContent=zu?'Leiste ausklappen':'Leiste einklappen';$('klein').setAttribute('aria-expanded',!zu)};
+$('neu').onclick=()=>{for(const b of beerlis)b.el.remove();beerlis=[];stillZeit=0;texte()};
+$('empf').oninput=e=>{S.empf=+e.target.value;speichern()};
+$('grenze').oninput=e=>{S.grenze=e.target.value/100;texte();speichern()};
+$('tempo').oninput=e=>{S.tempo=+e.target.value;texte();speichern()};
+$('ziel').oninput=e=>{S.ziel=+e.target.value;while(beerlis.length>S.ziel)weg();texte();speichern()};
+addEventListener('resize',()=>beerlis.forEach(setze));
+texte();
+}
+</script>
+</body>
+</html>
